@@ -7,17 +7,42 @@
 <style>
 :root{--bg:#100d16;--card:#211927;--gold:#e7c68b;--pink:#e6a8bc;--text:#fff5f1}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#382338,#100d16 65%);color:var(--text);font-family:Georgia,serif;display:grid;place-items:center;padding:22px}
-main{width:min(650px,100%);background:#17121de8;border:1px solid #73536a;border-radius:24px;padding:clamp(22px,5vw,42px);box-shadow:0 20px 70px #0008;text-align:center}
+main{position:relative;width:min(650px,100%);background:#17121de8;border:1px solid #73536a;border-radius:24px;padding:clamp(22px,5vw,42px);box-shadow:0 20px 70px #0008;text-align:center}
 .eyebrow{letter-spacing:3px;text-transform:uppercase;color:var(--gold);font:12px Arial,sans-serif}
 h1{font-size:clamp(32px,8vw,56px);font-weight:normal;margin:16px 0;color:#ffe9d6}
 p{font-size:19px;line-height:1.6}.small{font:13px Arial,sans-serif;color:#c9b9c9}
-button{border:0;border-radius:999px;background:var(--gold);color:#251723;padding:14px 23px;font:bold 15px Arial,sans-serif;cursor:pointer;margin:8px}
-input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#211927;color:white;font-size:17px;width:100%;margin:8px 0}
+button{border:0;border-radius:999px;background:var(--gold);color:#251723;padding:14px 23px;font:bold 15px Arial,sans-serif;cursor:pointer;margin:8px;transition:transform .16s ease,opacity .2s ease}
+button:active{transform:scale(.97)}
+input,select{padding:11px 14px;border-radius:12px;border:1px solid #8a6b80;background:#211927;color:white;font-size:15px;margin:6px 0}
+input{width:100%;font-size:17px;padding:13px}
 #reader{width:100%;max-width:420px;margin:18px auto;border-radius:15px;overflow:hidden}
 .hidden{display:none}.line{height:1px;background:#60465a;margin:24px 0}.heart{font-size:28px;color:var(--pink)}
+
+/* Botón discreto de audio en esquina superior derecha */
+.audio-toggle{position:fixed;top:16px;right:16px;z-index:40;margin:0;padding:9px 14px;font-size:12px;background:#231b2b99;color:#fff5f1;border:1px solid #8a6b8088;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+/* Confirmación estilo Apple (minimalista y limpia) */
+.apple-toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-24px);z-index:50;display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;background:#1d1824d9;color:#fff5f1;border:1px solid #ffffff24;box-shadow:0 12px 34px #00000070;font:600 14px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .24s ease,transform .28s cubic-bezier(.22,1,.36,1);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+.apple-toast.show{opacity:1;transform:translate(-50%,0)}
+.apple-check{width:20px;height:20px;border-radius:50%;background:var(--gold);color:#251723;display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0}
+
+.dev-box{margin-top:26px;padding:14px;border:1px dashed #8a6b80;border-radius:16px;background:#110d15cc;font-family:Arial,sans-serif}
+.dev-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--pink);margin-bottom:8px;font-weight:bold}
+.dev-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.dev-btn{padding:8px 14px;font-size:12px;margin:0;background:#3a2b3d;color:#fff5f1;border:1px solid #8a6b80}
+.dev-btn:hover{background:#523c57}
 </style>
 </head>
-<body><main>
+<body>
+
+<button id="audioBtn" class="audio-toggle" onclick="toggleAudio()">♪ Música: ON</button>
+
+<div id="appleToast" class="apple-toast" role="status" aria-live="polite">
+  <span class="apple-check">✓</span>
+  <span id="appleToastText">Pista desbloqueada</span>
+</div>
+
+<main>
 <div class="eyebrow">4 de diciembre · Nuestro aniversario</div>
 <h1>Una historia<br>llamada nosotros</h1>
 <div class="heart">♡</div>
@@ -34,29 +59,283 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
 <button id="scanBtn" onclick="scanStart()">Escanear el siguiente QR</button>
 <div id="reader"></div>
 <button id="stopBtn" class="hidden" onclick="stopScan()">Cerrar cámara</button>
+<p id="scanFeedback" class="small" style="color:var(--pink);font-weight:bold;"></p>
 <p class="small">Escanea los códigos desde aquí. Los QR no abren páginas distintas.</p>
 </section>
 <section id="finish" class="hidden">
 <div class="heart">♡</div><h1>Has llegado a nosotros</h1>
 <p>Y si tuviera que volver a empezar esta aventura, volvería a elegirte.</p>
-<p id="finalMessage">Tu última sorpresa te está esperando…</p>
+<p id="finalMessage">Tu última sorpresa te está esperando, pídemela, y yo veo si te la doy o no</p>
 </section>
+
+<!-- BYPASS / MODO PRUEBA PARA DESARROLLADOR -->
+<aside id="devPanel" class="dev-box">
+  <div class="dev-title">Modo prueba · Bypass sin QR</div>
+  <div class="dev-controls">
+    <button class="dev-btn" onclick="devPrev()">← Anterior</button>
+    <button class="dev-btn" onclick="devNext()">Siguiente →</button>
+    <select id="devJump" onchange="devJumpTo(this.value)" aria-label="Saltar a pista"></select>
+    <button class="dev-btn" onclick="devFinish()">Ir a Final</button>
+    <button class="dev-btn" onclick="devHide()">Ocultar panel</button>
+  </div>
+</aside>
 </main>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
-/* Cambia los textos y destinos de esta lista cuando diseñemos vuestras pistas.
-   Los QR interiores deben contener exactamente: GABRI-PISTA-02, etc. */
 const clues=[
  {title:"La primera señal",text:"Hay algo que te da mucho miedo (no me hago responsable), por tocarla un momento no te pasará nada.",answer:"",next:2},
  {title:"Un recuerdo escondido",text:"Te gustan las cajas y escribirme cartas, pero tanto? Ahora vas a tener que encontrarme entre ellas.",answer:"",next:3},
  {title:"Una pequeña pausa",text:"Antes de seguir, encuentra el detalle preparado para ti entre mis cajones. Cuando lo tengas, busca el QR que viene después.",answer:"",next:4},
- {title:"Vamos a salir",text:"¿Te acuerdas de alguien? También es tuyo, y no puede quererte más",answer:"",next:5}
+ {title:"Vamos a salir",text:"¿Te acuerdas de alguien? También es tuyo, y no puede quererte más.",answer:"",next:5},
+ {title:"¿Aguantarías sus saltos?",text:"Orión es otro proyecto de vida, y aunque te moleste vas a tener que aguantarlo hasta llegar a la cabaña. No te acompañaré, mucha suerte.",answer:"",next:6},
+ {title:"Soy Chefs a veces, ¿No?",text:"Los domingos se han vuelto más importantes desde que te hago la cena y vemos películas (y algún que otro desastre). Siempre te pongo tus uvas en un sitio junto a las demás golosinas, donde?",answer:"",next:7},
+ {title:"Reflejos de nosotros",text:"Mírate un segundo: ahí está la persona más bonita del mundo. Busca detrás de donde te miras.",answer:"",next:8},
+ {title:"La 24",text:"Desde aquí se ve si viene Octavio, Pepe u otro chofer, la cosa es donde está el qr de esa zona",answer:"",next:9},
+ {title:"Pareja gamer ma baby",text:"He invertido en mi por primera vez con algo grande, pero al final es algo de los dos. Mi mando transparente es muy bonito.",answer:"",next:10},
+ {title:"Coco",text:"Que recuerdos el aceite de coco.",answer:"",next:11},
+ {title:"Hablando antes de cenas...",text:"Me encanta el sillón",answer:"",next:12},
+ {title:"Sillón",text:"Aquí me salgo del papel. Es un día bueno y no por ello nos vamos a olvidar de las cosas, Ela sigue con nosotros, aunque no podamos verla, y me duele muchísimo no tenerla dándote esta pista, pero te la doy yo: Naranja y redonda. Te amo",answer:"",next:13},
+ {title:"Paté",text:"Nuestro pequeño arisco, le encanta pasar tiempo contigo pero cuando se cansa se pone en un lugar de mi habitación, donde?",answer:"",next:14},
+ {title:"Casi...",text:"Ya queda muy poco, cariño. Me encantaría poder estar con esto toda la vida, pero entiendo que puede cansar. \"Yo quiero todo Contigo\"",answer:"",next:15},
+ {title:"El último paso",text:"Has superado todas las pruebas y no creo que te haya tomado tanto como pensaba. Tuvimos un \"error\" el año pasado porque hicimos los dos lo mismo, y lo pusimos en el mismo lugar, ve a mirar, por si acaso",answer:"",next:16}
 ];
 let current=1, scanner=null, scanning=false;
-function start(){document.getElementById('welcome').classList.add('hidden');document.getElementById('game').classList.remove('hidden');showClue();}
-function showClue(){if(current>clues.length){finish();return}let c=clues[current-1];document.getElementById('counter').textContent="Pista "+current+" de "+clues.length;document.getElementById('clueTitle').textContent=c.title;document.getElementById('clueText').textContent=c.text;document.getElementById('answerArea').classList.toggle('hidden',!c.answer);document.getElementById('scanBtn').textContent="Escanear QR de la siguiente pista";}
-function scanStart(){if(!window.Html5Qrcode){alert("No se pudo cargar el lector. Comprueba internet.");return}document.getElementById('reader').innerHTML="";document.getElementById('stopBtn').classList.remove('hidden');scanner=new Html5Qrcode("reader");scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},decoded=>{if(decoded.startsWith("GABRI-PISTA-")){let n=parseInt(decoded.split("-").pop(),10);if(n===current+1){current=n;stopScan().then(showClue)}else if(n<=current){document.getElementById('feedback').textContent="Esta pista ya la encontraste ♡"}else{document.getElementById('feedback').textContent="Todavía no toca esa pista…"} }else{document.getElementById('feedback').textContent="Este código no pertenece a nuestra aventura."}},()=>{}).then(()=>scanning=true).catch(e=>alert("Permite el acceso a la cámara y abre la web desde su dirección HTTPS."));}
-async function stopScan(){if(scanner&&scanning){await scanner.stop();scanner.clear();}scanner=null;scanning=false;document.getElementById('reader').innerHTML="";document.getElementById('stopBtn').classList.add('hidden');}
-function checkAnswer(){/* Activaremos respuestas secretas si las quieres en la versión personalizada. */document.getElementById('feedback').textContent="¡Bien! ♡";}
-function finish(){document.getElementById('game').classList.add('hidden');document.getElementById('finish').classList.remove('hidden');}
+
+/* --- AUDIO AMBIENTE BAJITO + EFECTOS ESTILO APPLE --- */
+let audioCtx=null, ambientGain=null, ambientTimer=null, audioEnabled=true;
+// Opcional: si subes un archivo "musica.mp3" al repositorio, pon CUSTOM_AUDIO_FILE = "musica.mp3"
+const CUSTOM_AUDIO_FILE="";
+let customBgAudio=null;
+
+function ensureAudioCtx(){
+  if(!audioCtx){
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(Ctx) audioCtx=new Ctx();
+  }
+  if(audioCtx && audioCtx.state==="suspended"){
+    audioCtx.resume().catch(()=>{});
+  }
+  return audioCtx;
+}
+
+function startAmbient(){
+  if(!audioEnabled) return;
+  if(CUSTOM_AUDIO_FILE){
+    if(!customBgAudio){
+      customBgAudio=new Audio(CUSTOM_AUDIO_FILE);
+      customBgAudio.loop=true;
+      customBgAudio.volume=0.14;
+    }
+    customBgAudio.play().catch(()=>{});
+    return;
+  }
+  const ctx=ensureAudioCtx();
+  if(!ctx) return;
+  if(!ambientGain){
+    ambientGain=ctx.createGain();
+    ambientGain.gain.value=0.035; // Bien bajito y cálido de fondo
+    ambientGain.connect(ctx.destination);
+  }
+  if(ambientTimer) return;
+
+  // Acordes suaves tipo pad cálido (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
+  const chords=[
+    [174.61, 220.00, 261.63, 329.63],
+    [164.81, 196.00, 246.94, 293.66],
+    [146.83, 174.61, 220.00, 261.63],
+    [130.81, 196.00, 246.94, 329.63]
+  ];
+  let idx=0;
+
+  const playChord=()=>{
+    if(!audioEnabled || !audioCtx || audioCtx.state!=="running") return;
+    const now=audioCtx.currentTime;
+    const notes=chords[idx % chords.length];
+    idx++;
+    notes.forEach(freq=>{
+      const osc=audioCtx.createOscillator();
+      const noteGain=audioCtx.createGain();
+      osc.type="sine";
+      osc.frequency.setValueAtTime(freq, now);
+      noteGain.gain.setValueAtTime(0.0001, now);
+      noteGain.gain.linearRampToValueAtTime(0.22, now+1.1);
+      noteGain.gain.exponentialRampToValueAtTime(0.0001, now+4.3);
+      osc.connect(noteGain);
+      noteGain.connect(ambientGain);
+      osc.start(now);
+      osc.stop(now+4.4);
+    });
+  };
+
+  playChord();
+  ambientTimer=setInterval(playChord, 4200);
+}
+
+function playAppleSuccessSound(){
+  if(!audioEnabled) return;
+  const ctx=ensureAudioCtx();
+  if(!ctx) return;
+  const now=ctx.currentTime;
+  // Doble nota limpia y cristalina estilo confirmación Apple
+  const notes=[{f:783.99, t:0, d:0.14}, {f:1046.50, t:0.08, d:0.24}];
+  notes.forEach(n=>{
+    const osc=ctx.createOscillator();
+    const g=ctx.createGain();
+    osc.type="sine";
+    osc.frequency.setValueAtTime(n.f, now+n.t);
+    g.gain.setValueAtTime(0.0001, now+n.t);
+    g.gain.linearRampToValueAtTime(0.09, now+n.t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now+n.t+n.d);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now+n.t);
+    osc.stop(now+n.t+n.d+0.02);
+  });
+}
+
+function toggleAudio(){
+  audioEnabled=!audioEnabled;
+  const btn=document.getElementById('audioBtn');
+  btn.textContent=audioEnabled?"♪ Música: ON":"♪ Música: OFF";
+  if(audioEnabled){
+    startAmbient();
+  }else{
+    if(customBgAudio) customBgAudio.pause();
+  }
+}
+
+let toastTimeout=null;
+function showAppleToast(msg){
+  const el=document.getElementById('appleToast');
+  const txt=document.getElementById('appleToastText');
+  txt.textContent=msg;
+  el.classList.add('show');
+  if(navigator.vibrate) navigator.vibrate(25);
+  clearTimeout(toastTimeout);
+  toastTimeout=setTimeout(()=>el.classList.remove('show'), 1800);
+}
+/* ----------------------------------------------------- */
+
+(function initDevSelect(){
+  const sel=document.getElementById('devJump');
+  for(let i=1;i<=clues.length;i++){
+    const opt=document.createElement('option');
+    opt.value=i;
+    opt.textContent="Pista "+i;
+    sel.appendChild(opt);
+  }
+})();
+
+function syncDevSelect(){
+  const sel=document.getElementById('devJump');
+  if(sel && current<=clues.length) sel.value=String(current);
+}
+
+function start(){
+  startAmbient();
+  document.getElementById('welcome').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+  showClue();
+}
+
+function showClue(){
+  document.getElementById('scanFeedback').textContent="";
+  if(current>clues.length){finish();return}
+  document.getElementById('finish').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+  let c=clues[current-1];
+  document.getElementById('counter').textContent="Pista "+current+" de "+clues.length;
+  document.getElementById('clueTitle').textContent=c.title;
+  document.getElementById('clueText').textContent=c.text;
+  document.getElementById('answerArea').classList.toggle('hidden',!c.answer);
+  document.getElementById('scanBtn').textContent=current===clues.length?"Escanear QR final":"Escanear QR de la siguiente pista";
+  syncDevSelect();
+}
+
+function onValidCode(nextNumber, labelText){
+  current=nextNumber;
+  playAppleSuccessSound();
+  showAppleToast(labelText || ("Pista "+current+" desbloqueada"));
+  stopScan().then(showClue);
+}
+
+function scanStart(){
+  startAmbient();
+  if(!window.Html5Qrcode){alert("No se pudo cargar el lector. Comprueba internet.");return}
+  document.getElementById('scanFeedback').textContent="";
+  document.getElementById('reader').innerHTML="";
+  document.getElementById('stopBtn').classList.remove('hidden');
+  scanner=new Html5Qrcode("reader");
+  scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},decoded=>{
+    if(decoded.startsWith("GABRI-PISTA-")){
+      let n=parseInt(decoded.split("-").pop(),10);
+      if(n===current+1){
+        onValidCode(n, n>clues.length ? "¡Aventura completada!" : ("Pista "+n+" desbloqueada"));
+      }else if(n<=current){
+        document.getElementById('scanFeedback').textContent="Esta pista ya la encontraste ♡";
+      }else{
+        document.getElementById('scanFeedback').textContent="Todavía no toca esa pista…";
+      }
+    }else{
+      document.getElementById('scanFeedback').textContent="Este código no pertenece a nuestra aventura.";
+    }
+  },()=>{}).then(()=>scanning=true).catch(e=>alert("Permite el acceso a la cámara y abre la web desde su dirección HTTPS."));
+}
+
+async function stopScan(){
+  if(scanner&&scanning){await scanner.stop();scanner.clear();}
+  scanner=null;scanning=false;
+  document.getElementById('reader').innerHTML="";
+  document.getElementById('stopBtn').classList.add('hidden');
+}
+
+function checkAnswer(){document.getElementById('feedback').textContent="¡Bien! ♡";}
+
+function finish(){
+  stopScan();
+  document.getElementById('welcome').classList.add('hidden');
+  document.getElementById('game').classList.add('hidden');
+  document.getElementById('finish').classList.remove('hidden');
+}
+
+/* Funciones del bypass */
+async function devNext(){
+  startAmbient();
+  await stopScan();
+  if(current<clues.length){
+    onValidCode(current+1, "Pista "+(current+1)+" desbloqueada");
+  }else{
+    current=clues.length+1;
+    playAppleSuccessSound();
+    showAppleToast("¡Aventura completada!");
+    finish();
+  }
+}
+async function devPrev(){
+  startAmbient();
+  await stopScan();
+  document.getElementById('welcome').classList.add('hidden');
+  if(current>1){current--;}
+  showClue();
+}
+async function devJumpTo(val){
+  startAmbient();
+  await stopScan();
+  document.getElementById('welcome').classList.add('hidden');
+  current=parseInt(val,10)||1;
+  playAppleSuccessSound();
+  showAppleToast("Pista "+current);
+  showClue();
+}
+async function devFinish(){
+  startAmbient();
+  await stopScan();
+  current=clues.length+1;
+  playAppleSuccessSound();
+  showAppleToast("¡Aventura completada!");
+  finish();
+}
+function devHide(){
+  document.getElementById('devPanel').classList.add('hidden');
+}
 </script></body></html>
