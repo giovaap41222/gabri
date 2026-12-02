@@ -2,12 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100d16">
 <title>El juego de siempre, mejorado</title>
 <style>
 :root{--bg:#100d16;--card:#211927;--gold:#e7c68b;--pink:#e6a8bc;--text:#fff5f1}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#382338,#100d16 65%);color:var(--text);font-family:Georgia,serif;display:grid;place-items:center;padding:22px}
+html{background-color:#100d16;min-height:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background-color:#100d16;background:radial-gradient(ellipse at top,#382338,#100d16 65%) fixed;color:var(--text);font-family:Georgia,serif;display:grid;place-items:center;padding:calc(22px + env(safe-area-inset-top)) calc(22px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left))}
 main{position:relative;width:min(650px,100%);background:#17121de8;border:1px solid #73536a;border-radius:24px;padding:clamp(22px,5vw,42px);box-shadow:0 20px 70px #0008;text-align:center}
 .eyebrow{letter-spacing:3px;text-transform:uppercase;color:var(--gold);font:12px Arial,sans-serif}
 h1{font-size:clamp(32px,8vw,56px);font-weight:normal;margin:16px 0;color:#ffe9d6}
@@ -21,13 +23,13 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
 .line{height:1px;background:#60465a;margin:24px 0}
 .heart{font-size:28px;color:var(--pink)}
 
-.video-box{margin:18px auto;max-width:480px;background:#110d15;border:1px solid #73536a;border-radius:18px;padding:14px;box-shadow:0 12px 32px #0007}
+.video-box{margin:12px auto 18px;max-width:480px;background:#110d15;border:1px solid #73536a;border-radius:18px;padding:14px;box-shadow:0 12px 32px #0007}
 .video-box video{width:100%;max-height:65vh;border-radius:12px;background:#000;display:block}
 .btn-secondary{background:#34263a;color:#fff5f1;border:1px solid #8a6b80}
 
-.audio-toggle{position:fixed;top:16px;right:16px;z-index:40;margin:0;padding:9px 14px;font-size:12px;background:#231b2b99;color:#fff5f1;border:1px solid #8a6b8088;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.audio-toggle{position:fixed;top:calc(16px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));z-index:40;margin:0;padding:9px 14px;font-size:12px;background:#231b2b99;color:#fff5f1;border:1px solid #8a6b8088;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 
-.apple-toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-24px);z-index:50;display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;background:#1d1824d9;color:#fff5f1;border:1px solid #ffffff24;box-shadow:0 12px 34px #00000070;font:600 14px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .24s ease,transform .28s cubic-bezier(.22,1,.36,1);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
+.apple-toast{position:fixed;top:calc(20px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-24px);z-index:50;display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;background:#1d1824d9;color:#fff5f1;border:1px solid #ffffff24;box-shadow:0 12px 34px #00000070;font:600 14px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .24s ease,transform .28s cubic-bezier(.22,1,.36,1);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
 .apple-toast.show{opacity:1;transform:translate(-50%,0)}
 .apple-check{width:20px;height:20px;border-radius:50%;background:var(--gold);color:#251723;display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0}
 </style>
@@ -65,15 +67,15 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
         <button type="button" onclick="checkAnswer()">Comprobar</button>
         <p id="feedback" class="small"></p>
       </div>
+    </div>
 
-      <div id="elaVideoArea" class="hidden">
-        <button id="watchVideoBtn" type="button" onclick="openElaVideo()">Ver Vídeo</button>
-        <div id="videoPlayerWrap" class="video-box hidden">
-          <video id="elaVideo" src="video.mp4" playsinline controls preload="metadata"></video>
-          <p id="videoStatus" class="small" style="margin:10px 0 4px;">Reproduciendo vídeo…</p>
-          <button id="afterVideoNextBtn" type="button" class="hidden" onclick="advanceFromVideo()">Siguiente pista</button>
-          <button id="closeVideoBtn" type="button" class="btn-secondary" onclick="closeElaVideo()">Cerrar vídeo</button>
-        </div>
+    <div id="elaVideoArea" class="hidden">
+      <button id="watchVideoBtn" type="button" onclick="openElaVideo()">Ver Vídeo</button>
+      <div id="videoPlayerWrap" class="video-box hidden">
+        <video id="elaVideo" src="video.mp4" playsinline controls preload="metadata"></video>
+        <p id="videoStatus" class="small" style="margin:10px 0 4px;">Reproduciendo vídeo…</p>
+        <button id="afterVideoNextBtn" type="button" class="hidden" onclick="advanceFromVideo()">Siguiente pista</button>
+        <button id="closeVideoBtn" type="button" class="btn-secondary" onclick="closeElaVideo()">Cerrar vídeo</button>
       </div>
     </div>
 
@@ -112,7 +114,7 @@ const clues = [
   {title:"El último paso",text:"Has superado todas las pruebas y no creo que te haya tomado tanto como pensaba. Tuvimos un \"error\" el año pasado porque hicimos los dos lo mismo, y lo pusimos en el mismo lugar, ve a mirar, por si acaso",answer:"",next:16}
 ];
 
-let current = 1, scanner = null, scanning = false, handlingScan = false, videoFinished = false;
+let current = 1, scanner = null, scanning = false, handlingScan = false, videoFinished = false, watchingVideo = false;
 let audioCtx = null, ambientGain = null, ambientTimer = null, audioEnabled = true;
 const CUSTOM_AUDIO_FILE = "";
 let customBgAudio = null;
@@ -248,8 +250,17 @@ if(elaVideoEl){
   });
 }
 
+function setVideoFocusMode(active){
+  watchingVideo = active;
+  document.getElementById("headerBrand").classList.toggle("hidden", active);
+  document.getElementById("clueContent").classList.toggle("hidden", active);
+  document.getElementById("scanBtn").classList.toggle("hidden", active);
+  document.getElementById("scanHelp").classList.toggle("hidden", active);
+}
+
 function openElaVideo(){
   pauseAmbientForVideo();
+  setVideoFocusMode(true);
   document.getElementById("watchVideoBtn").classList.add("hidden");
   document.getElementById("videoPlayerWrap").classList.remove("hidden");
   document.getElementById("videoStatus").textContent = "Reproduciendo vídeo…";
@@ -268,11 +279,13 @@ function closeElaVideo(){
   if(elaVideoEl) try{ elaVideoEl.pause(); }catch(_){}
   document.getElementById("videoPlayerWrap").classList.add("hidden");
   document.getElementById("watchVideoBtn").classList.remove("hidden");
+  setVideoFocusMode(false);
   if(audioEnabled) startAmbient();
 }
 
 function advanceFromVideo(){
   if(elaVideoEl) try{ elaVideoEl.pause(); }catch(_){}
+  watchingVideo = false;
   const nextNum = current + 1;
   onValidCode(nextNum, nextNum > clues.length ? "¡Aventura completada!" : ("Pista " + nextNum + " desbloqueada"));
 }
@@ -280,6 +293,7 @@ function advanceFromVideo(){
 function setScannerMode(active){
   document.getElementById("headerBrand").classList.toggle("hidden", active);
   document.getElementById("clueContent").classList.toggle("hidden", active);
+  document.getElementById("elaVideoArea").classList.toggle("hidden", active || current !== 12);
   document.getElementById("scanBtn").classList.toggle("hidden", active);
   document.getElementById("scanHelp").classList.toggle("hidden", active);
 }
@@ -295,6 +309,7 @@ function start(){
 function showClue(){
   document.getElementById("scanFeedback").textContent = "";
   if(current > clues.length){ finish(); return; }
+  watchingVideo = false;
   document.getElementById("finish").classList.add("hidden");
   document.getElementById("game").classList.remove("hidden");
   setScannerMode(false);
@@ -377,7 +392,7 @@ async function stopScan(){
   scanning = false;
   document.getElementById("reader").innerHTML = "";
   document.getElementById("stopBtn").classList.add("hidden");
-  setScannerMode(false);
+  if(!watchingVideo) setScannerMode(false);
   if(currentScanner && wasScanning){
     try{ await currentScanner.stop(); }catch(_){}
     try{ currentScanner.clear(); }catch(_){}
@@ -389,6 +404,7 @@ function checkAnswer(){
 }
 
 function finish(){
+  watchingVideo = false;
   stopScan();
   document.getElementById("headerBrand").classList.remove("hidden");
   document.getElementById("welcome").classList.add("hidden");
