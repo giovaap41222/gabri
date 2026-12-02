@@ -14,7 +14,7 @@ p{font-size:19px;line-height:1.6}.small{font:13px Arial,sans-serif;color:#c9b9c9
 button{border:0;border-radius:999px;background:var(--gold);color:#251723;padding:14px 23px;font:bold 15px Arial,sans-serif;cursor:pointer;margin:8px;transition:transform .16s ease,opacity .2s ease}
 button:active{transform:scale(.97)}
 input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#211927;color:white;font-size:17px;width:100%;margin:8px 0}
-#reader{width:100%;max-width:420px;margin:18px auto;border-radius:15px;overflow:hidden}
+#reader{width:100%;max-width:420px;margin:12px auto 18px;border-radius:15px;overflow:hidden}
 .hidden{display:none}.line{height:1px;background:#60465a;margin:24px 0}.heart{font-size:28px;color:var(--pink)}
 
 /* Botón discreto de audio en esquina superior derecha */
@@ -36,24 +36,28 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
 </div>
 
 <main>
-<div class="eyebrow">4 de diciembre · Nuestro aniversario</div>
-<h1>Una historia<br>llamada nosotros</h1>
-<div class="heart">♡</div>
+<div id="headerBrand">
+  <div class="eyebrow">4 de diciembre · Nuestro aniversario</div>
+  <h1>Una historia<br>llamada nosotros</h1>
+  <div class="heart">♡</div>
+</div>
 <section id="welcome">
 <p>Hay cosas que no cambian cariño.<br>Hoy aprovecho la casa nueva para ponerte a buscar las cosas que te tengo preparadas...</p>
 <p class="small">Cuando estés lista, empieza nuestra aventura.</p>
 <button onclick="start()">Comenzar</button>
 </section>
 <section id="game" class="hidden">
-<div class="line"></div><div class="eyebrow" id="counter">Pista 1</div>
-<h1 id="clueTitle">La primera señal</h1>
-<p id="clueText"></p>
-<div id="answerArea" class="hidden"><input id="answer" placeholder="Escribe tu respuesta"><button onclick="checkAnswer()">Comprobar</button><p id="feedback" class="small"></p></div>
+<div id="clueContent">
+  <div class="line"></div><div class="eyebrow" id="counter">Pista 1</div>
+  <h1 id="clueTitle">La primera señal</h1>
+  <p id="clueText"></p>
+  <div id="answerArea" class="hidden"><input id="answer" placeholder="Escribe tu respuesta"><button onclick="checkAnswer()">Comprobar</button><p id="feedback" class="small"></p></div>
+</div>
 <button id="scanBtn" onclick="scanStart()">Escanear el siguiente QR</button>
 <div id="reader"></div>
 <button id="stopBtn" class="hidden" onclick="stopScan()">Cerrar cámara</button>
 <p id="scanFeedback" class="small" style="color:var(--pink);font-weight:bold;"></p>
-<p class="small">Escanea los códigos desde aquí. Los QR no abren páginas distintas.</p>
+<p id="scanHelp" class="small">Escanea los códigos desde aquí. Los QR no abren páginas distintas.</p>
 </section>
 <section id="finish" class="hidden">
 <div class="heart">♡</div><h1>Has llegado a nosotros</h1>
@@ -80,11 +84,9 @@ const clues=[
  {title:"Casi...",text:"Ya queda muy poco, cariño. Me encantaría poder estar con esto toda la vida, pero entiendo que puede cansar. \"Yo quiero todo Contigo\"",answer:"",next:15},
  {title:"El último paso",text:"Has superado todas las pruebas y no creo que te haya tomado tanto como pensaba. Tuvimos un \"error\" el año pasado porque hicimos los dos lo mismo, y lo pusimos en el mismo lugar, ve a mirar, por si acaso",answer:"",next:16}
 ];
-let current=1, scanner=null, scanning=false;
+let current=1, scanner=null, scanning=false, handlingScan=false;
 
-/* --- AUDIO AMBIENTE BAJITO + EFECTOS ESTILO APPLE --- */
 let audioCtx=null, ambientGain=null, ambientTimer=null, audioEnabled=true;
-// Opcional: si subes un archivo "musica.mp3" al repositorio, pon CUSTOM_AUDIO_FILE = "musica.mp3"
 const CUSTOM_AUDIO_FILE="";
 let customBgAudio=null;
 
@@ -193,12 +195,19 @@ function showAppleToast(msg){
   clearTimeout(toastTimeout);
   toastTimeout=setTimeout(()=>el.classList.remove('show'), 1800);
 }
-/* ----------------------------------------------------- */
+
+function setScannerMode(active){
+  document.getElementById('headerBrand').classList.toggle('hidden', active);
+  document.getElementById('clueContent').classList.toggle('hidden', active);
+  document.getElementById('scanBtn').classList.toggle('hidden', active);
+  document.getElementById('scanHelp').classList.toggle('hidden', active);
+}
 
 function start(){
   startAmbient();
   document.getElementById('welcome').classList.add('hidden');
   document.getElementById('game').classList.remove('hidden');
+  setScannerMode(false);
   showClue();
 }
 
@@ -207,6 +216,7 @@ function showClue(){
   if(current>clues.length){finish();return}
   document.getElementById('finish').classList.add('hidden');
   document.getElementById('game').classList.remove('hidden');
+  setScannerMode(false);
   let c=clues[current-1];
   document.getElementById('counter').textContent="Pista "+current+" de "+clues.length;
   document.getElementById('clueTitle').textContent=c.title;
@@ -216,20 +226,27 @@ function showClue(){
 }
 
 function onValidCode(nextNumber, labelText){
+  if(handlingScan) return;
+  handlingScan=true;
   current=nextNumber;
   playAppleSuccessSound();
   showAppleToast(labelText || ("Pista "+current+" desbloqueada"));
-  stopScan().then(showClue);
+  showClue();
+  stopScan().finally(()=>{ handlingScan=false; });
 }
 
 function scanStart(){
   startAmbient();
   if(!window.Html5Qrcode){alert("No se pudo cargar el lector. Comprueba internet.");return}
+  handlingScan=false;
   document.getElementById('scanFeedback').textContent="";
   document.getElementById('reader').innerHTML="";
+  setScannerMode(true);
   document.getElementById('stopBtn').classList.remove('hidden');
   scanner=new Html5Qrcode("reader");
-  scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},decoded=>{
+  scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},rawDecoded=>{
+    if(handlingScan) return;
+    const decoded=String(rawDecoded || "").trim().toUpperCase();
     if(decoded.startsWith("GABRI-PISTA-")){
       let n=parseInt(decoded.split("-").pop(),10);
       if(n===current+1){
@@ -237,25 +254,37 @@ function scanStart(){
       }else if(n<=current){
         document.getElementById('scanFeedback').textContent="Esta pista ya la encontraste ♡";
       }else{
-        document.getElementById('scanFeedback').textContent="Todavía no toca esa pista…";
+        document.getElementById('scanFeedback').textContent="Todavía no toca esa pista… (escaneaste la "+n+", toca la "+(current+1)+")";
       }
     }else{
-      document.getElementById('scanFeedback').textContent="Este código no pertenece a nuestra aventura.";
+      document.getElementById('scanFeedback').textContent="Leído: " + decoded + " (no es un código de pista)";
     }
-  },()=>{}).then(()=>scanning=true).catch(e=>alert("Permite el acceso a la cámara y abre la web desde su dirección HTTPS."));
+  },()=>{}).then(()=>scanning=true).catch(e=>{
+    setScannerMode(false);
+    document.getElementById('stopBtn').classList.add('hidden');
+    alert("Permite el acceso a la cámara y abre la web desde su dirección HTTPS.");
+  });
 }
 
 async function stopScan(){
-  if(scanner&&scanning){await scanner.stop();scanner.clear();}
-  scanner=null;scanning=false;
+  const currentScanner=scanner;
+  const wasScanning=scanning;
+  scanner=null;
+  scanning=false;
   document.getElementById('reader').innerHTML="";
   document.getElementById('stopBtn').classList.add('hidden');
+  setScannerMode(false);
+  if(currentScanner && wasScanning){
+    try{ await currentScanner.stop(); }catch(_){}
+    try{ currentScanner.clear(); }catch(_){}
+  }
 }
 
 function checkAnswer(){document.getElementById('feedback').textContent="¡Bien! ♡";}
 
 function finish(){
   stopScan();
+  document.getElementById('headerBrand').classList.remove('hidden');
   document.getElementById('welcome').classList.add('hidden');
   document.getElementById('game').classList.add('hidden');
   document.getElementById('finish').classList.remove('hidden');
