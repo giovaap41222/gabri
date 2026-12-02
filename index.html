@@ -13,8 +13,7 @@ h1{font-size:clamp(32px,8vw,56px);font-weight:normal;margin:16px 0;color:#ffe9d6
 p{font-size:19px;line-height:1.6}.small{font:13px Arial,sans-serif;color:#c9b9c9}
 button{border:0;border-radius:999px;background:var(--gold);color:#251723;padding:14px 23px;font:bold 15px Arial,sans-serif;cursor:pointer;margin:8px;transition:transform .16s ease,opacity .2s ease}
 button:active{transform:scale(.97)}
-input,select{padding:11px 14px;border-radius:12px;border:1px solid #8a6b80;background:#211927;color:white;font-size:15px;margin:6px 0}
-input{width:100%;font-size:17px;padding:13px}
+input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#211927;color:white;font-size:17px;width:100%;margin:8px 0}
 #reader{width:100%;max-width:420px;margin:18px auto;border-radius:15px;overflow:hidden}
 .hidden{display:none}.line{height:1px;background:#60465a;margin:24px 0}.heart{font-size:28px;color:var(--pink)}
 
@@ -25,12 +24,6 @@ input{width:100%;font-size:17px;padding:13px}
 .apple-toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-24px);z-index:50;display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;background:#1d1824d9;color:#fff5f1;border:1px solid #ffffff24;box-shadow:0 12px 34px #00000070;font:600 14px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .24s ease,transform .28s cubic-bezier(.22,1,.36,1);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
 .apple-toast.show{opacity:1;transform:translate(-50%,0)}
 .apple-check{width:20px;height:20px;border-radius:50%;background:var(--gold);color:#251723;display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0}
-
-.dev-box{margin-top:26px;padding:14px;border:1px dashed #8a6b80;border-radius:16px;background:#110d15cc;font-family:Arial,sans-serif}
-.dev-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--pink);margin-bottom:8px;font-weight:bold}
-.dev-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
-.dev-btn{padding:8px 14px;font-size:12px;margin:0;background:#3a2b3d;color:#fff5f1;border:1px solid #8a6b80}
-.dev-btn:hover{background:#523c57}
 </style>
 </head>
 <body>
@@ -67,18 +60,6 @@ input{width:100%;font-size:17px;padding:13px}
 <p>Y si tuviera que volver a empezar esta aventura, volvería a elegirte.</p>
 <p id="finalMessage">Tu última sorpresa te está esperando, pídemela, y yo veo si te la doy o no</p>
 </section>
-
-<!-- BYPASS / MODO PRUEBA PARA DESARROLLADOR -->
-<aside id="devPanel" class="dev-box">
-  <div class="dev-title">Modo prueba · Bypass sin QR</div>
-  <div class="dev-controls">
-    <button class="dev-btn" onclick="devPrev()">← Anterior</button>
-    <button class="dev-btn" onclick="devNext()">Siguiente →</button>
-    <select id="devJump" onchange="devJumpTo(this.value)" aria-label="Saltar a pista"></select>
-    <button class="dev-btn" onclick="devFinish()">Ir a Final</button>
-    <button class="dev-btn" onclick="devHide()">Ocultar panel</button>
-  </div>
-</aside>
 </main>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
@@ -133,12 +114,11 @@ function startAmbient(){
   if(!ctx) return;
   if(!ambientGain){
     ambientGain=ctx.createGain();
-    ambientGain.gain.value=0.035; // Bien bajito y cálido de fondo
+    ambientGain.gain.value=0.035;
     ambientGain.connect(ctx.destination);
   }
   if(ambientTimer) return;
 
-  // Acordes suaves tipo pad cálido (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
   const chords=[
     [174.61, 220.00, 261.63, 329.63],
     [164.81, 196.00, 246.94, 293.66],
@@ -176,7 +156,6 @@ function playAppleSuccessSound(){
   const ctx=ensureAudioCtx();
   if(!ctx) return;
   const now=ctx.currentTime;
-  // Doble nota limpia y cristalina estilo confirmación Apple
   const notes=[{f:783.99, t:0, d:0.14}, {f:1046.50, t:0.08, d:0.24}];
   notes.forEach(n=>{
     const osc=ctx.createOscillator();
@@ -216,21 +195,6 @@ function showAppleToast(msg){
 }
 /* ----------------------------------------------------- */
 
-(function initDevSelect(){
-  const sel=document.getElementById('devJump');
-  for(let i=1;i<=clues.length;i++){
-    const opt=document.createElement('option');
-    opt.value=i;
-    opt.textContent="Pista "+i;
-    sel.appendChild(opt);
-  }
-})();
-
-function syncDevSelect(){
-  const sel=document.getElementById('devJump');
-  if(sel && current<=clues.length) sel.value=String(current);
-}
-
 function start(){
   startAmbient();
   document.getElementById('welcome').classList.add('hidden');
@@ -249,7 +213,6 @@ function showClue(){
   document.getElementById('clueText').textContent=c.text;
   document.getElementById('answerArea').classList.toggle('hidden',!c.answer);
   document.getElementById('scanBtn').textContent=current===clues.length?"Escanear QR final":"Escanear QR de la siguiente pista";
-  syncDevSelect();
 }
 
 function onValidCode(nextNumber, labelText){
@@ -296,46 +259,5 @@ function finish(){
   document.getElementById('welcome').classList.add('hidden');
   document.getElementById('game').classList.add('hidden');
   document.getElementById('finish').classList.remove('hidden');
-}
-
-/* Funciones del bypass */
-async function devNext(){
-  startAmbient();
-  await stopScan();
-  if(current<clues.length){
-    onValidCode(current+1, "Pista "+(current+1)+" desbloqueada");
-  }else{
-    current=clues.length+1;
-    playAppleSuccessSound();
-    showAppleToast("¡Aventura completada!");
-    finish();
-  }
-}
-async function devPrev(){
-  startAmbient();
-  await stopScan();
-  document.getElementById('welcome').classList.add('hidden');
-  if(current>1){current--;}
-  showClue();
-}
-async function devJumpTo(val){
-  startAmbient();
-  await stopScan();
-  document.getElementById('welcome').classList.add('hidden');
-  current=parseInt(val,10)||1;
-  playAppleSuccessSound();
-  showAppleToast("Pista "+current);
-  showClue();
-}
-async function devFinish(){
-  startAmbient();
-  await stopScan();
-  current=clues.length+1;
-  playAppleSuccessSound();
-  showAppleToast("¡Aventura completada!");
-  finish();
-}
-function devHide(){
-  document.getElementById('devPanel').classList.add('hidden');
 }
 </script></body></html>
