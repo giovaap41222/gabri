@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Una historia llamada nosotros</title>
+<title>El juego de siempre, mejorado</title>
 <style>
 :root{--bg:#100d16;--card:#211927;--gold:#e7c68b;--pink:#e6a8bc;--text:#fff5f1}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#382338,#100d16 65%);color:var(--text);font-family:Georgia,serif;display:grid;place-items:center;padding:22px}
@@ -22,7 +22,7 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
 <h1>Una historia<br>llamada nosotros</h1>
 <div class="heart">♡</div>
 <section id="welcome">
-<p>Hay recuerdos que no caben en una caja.<br>Hoy vas a encontrar algunos… siguiendo pequeñas señales.</p>
+<p>Hay cosas que no cambian cariño.<br>Hoy aprovecho la casa nueva para ponerte a buscar las cosas que te tengo preparadas...</p>
 <p class="small">Cuando estés lista, empieza nuestra aventura.</p>
 <button onclick="start()">Comenzar</button>
 </section>
@@ -47,10 +47,10 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
 /* Cambia los textos y destinos de esta lista cuando diseñemos vuestras pistas.
    Los QR interiores deben contener exactamente: GABRI-PISTA-02, etc. */
 const clues=[
- {title:"La primera señal",text:"La aventura empieza aquí. Busca el código que te llevará al lugar donde guardamos algo que nos recuerda a nuestros comienzos.",answer:"",next:2},
- {title:"Un recuerdo escondido",text:"Piensa en un momento nuestro que siempre te haga sonreír. La siguiente señal está cerca de algo que usamos para guardar recuerdos.",answer:"",next:3},
- {title:"Una pequeña pausa",text:"Antes de seguir, encuentra el detalle preparado para ti. Cuando lo tengas, busca el QR que viene después.",answer:"",next:4},
- {title:"Casi al final",text:"Cada pista te ha acercado a algo, pero lo importante siempre ha sido el camino contigo.",answer:"",next:5}
+ {title:"La primera señal",text:"Hay algo que te da mucho miedo (no me hago responsable), por tocarla un momento no te pasará nada.",answer:"",next:2},
+ {title:"Un recuerdo escondido",text:"Te gustan las cajas y escribirme cartas, pero tanto? Ahora vas a tener que encontrarme entre ellas.",answer:"",next:3},
+ {title:"Una pequeña pausa",text:"Antes de seguir, encuentra el detalle preparado para ti entre mis cajones. Cuando lo tengas, busca el QR que viene después.",answer:"",next:4},
+ {title:"Vamos a salir",text:"¿Te acuerdas de alguien? También es tuyo, y no puede quererte más",answer:"",next:5}
 ];
 let current=1, scanner=null, scanning=false;
 function start(){document.getElementById('welcome').classList.add('hidden');document.getElementById('game').classList.remove('hidden');showClue();}
