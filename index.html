@@ -62,6 +62,10 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
       <div class="eyebrow" id="counter">Pista 1</div>
       <h1 id="clueTitle">La primera señal</h1>
       <p id="clueText"></p>
+      <div id="mirrorPromptArea" class="hidden">
+        <button id="mirrorReadyBtn" type="button" onclick="revealMirrorClue()">Ya</button>
+        <p id="mirrorRevealText" class="hidden" style="margin-top:12px;"></p>
+      </div>
       <div id="answerArea" class="hidden">
         <input id="answer" placeholder="Escribe tu respuesta">
         <button type="button" onclick="checkAnswer()">Comprobar</button>
@@ -103,7 +107,7 @@ const clues = [
   {title:"Vamos a salir",text:"¿Te acuerdas de alguien? También es tuyo, y no puede quererte más.",answer:"",next:5},
   {title:"¿Aguantarías sus saltos?",text:"Orión es otro proyecto de vida, y aunque te moleste vas a tener que aguantarlo hasta llegar a la cabaña. No te acompañaré, mucha suerte.",answer:"",next:6},
   {title:"Soy Chefs a veces, ¿No?",text:"Los domingos se han vuelto más importantes desde que te hago la cena y vemos películas (y algún que otro desastre). Siempre te pongo tus uvas en un sitio junto a las demás golosinas, donde?",answer:"",next:7},
-  {title:"Reflejos de nosotros",text:"Mírate un segundo: ahí está la persona más bonita del mundo. Busca detrás de donde te miras.",answer:"",next:8},
+  {title:"Reflejos de nosotros",text:"Mírate un segundo al espejo",afterMirror:"ahí está la persona más bonita del mundo. Busca detrás de donde te miras.",answer:"",next:8},
   {title:"La 24",text:"Desde aquí se ve si viene Octavio, Pepe u otro chofer, la cosa es donde está el qr de esa zona",answer:"",next:9},
   {title:"Pareja gamer ma baby",text:"He invertido en mi por primera vez con algo grande, pero al final es algo de los dos. Mi mando transparente es muy bonito.",answer:"",next:10},
   {title:"Coco",text:"Que recuerdos el aceite de coco.",answer:"",next:11},
@@ -236,6 +240,15 @@ function showAppleToast(msg){
   toastTimeout = setTimeout(function(){ el.classList.remove("show"); }, 1800);
 }
 
+function revealMirrorClue(){
+  const c = clues[current - 1];
+  if(!c || !c.afterMirror) return;
+  document.getElementById("mirrorReadyBtn").classList.add("hidden");
+  const rev = document.getElementById("mirrorRevealText");
+  rev.textContent = c.afterMirror;
+  rev.classList.remove("hidden");
+}
+
 const elaVideoEl = document.getElementById("elaVideo");
 if(elaVideoEl){
   elaVideoEl.addEventListener("ended", function(){
@@ -318,6 +331,15 @@ function showClue(){
   document.getElementById("clueTitle").textContent = c.title;
   document.getElementById("clueText").textContent = c.text;
   document.getElementById("answerArea").classList.toggle("hidden", !c.answer);
+
+  const hasMirrorStep = Boolean(c.afterMirror);
+  document.getElementById("mirrorPromptArea").classList.toggle("hidden", !hasMirrorStep);
+  if(hasMirrorStep){
+    document.getElementById("mirrorReadyBtn").classList.remove("hidden");
+    const rev = document.getElementById("mirrorRevealText");
+    rev.textContent = "";
+    rev.classList.add("hidden");
+  }
 
   const isElaClue = (current === 12);
   document.getElementById("elaVideoArea").classList.toggle("hidden", !isElaClue);
