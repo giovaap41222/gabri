@@ -136,7 +136,7 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
         <div class="scratch-card" id="card2">
           <div class="scratch-prize">
             <span class="scratch-tag">Premio 2</span>
-            <div class="scratch-title">Llaollao con todos los toppings y tamaños que quieras</div>
+            <div class="scratch-title">Llaollao con todos los toppings y tamaños que quiera</div>
             <div class="scratch-sub">Sin límites de toppings ni tamaño.</div>
           </div>
           <canvas class="scratch-canvas" data-prize="2"></canvas>
@@ -184,6 +184,18 @@ let prizeMusicAudio = null;
 let toastTimeout = null;
 let scratchInitialized = false;
 let quevedoAnimId = null;
+
+function ensurePrizeAudio(){
+  if(!prizeMusicAudio){
+    prizeMusicAudio = new Audio();
+    prizeMusicAudio.preload = "auto";
+    prizeMusicAudio.loop = true;
+    prizeMusicAudio.volume = 1.0;
+    prizeMusicAudio.src = "musica.mp3";
+    prizeMusicAudio.load();
+  }
+  return prizeMusicAudio;
+}
 
 function ensureAudioCtx(){
   try{
@@ -263,16 +275,21 @@ function startAmbient(){
 
 function playPrizeMusic(){
   pauseAmbientForVideo();
-  try{
-    if(!prizeMusicAudio){
-      prizeMusicAudio = new Audio("musica.mp3");
-      prizeMusicAudio.loop = true;
-      prizeMusicAudio.volume = 0.85;
-    }
-    if(audioEnabled){
-      prizeMusicAudio.play().catch(function(){});
-    }
-  }catch(_){}
+  const a = ensurePrizeAudio();
+  a.muted = false;
+  a.volume = 1.0;
+  if(!audioEnabled){
+    audioEnabled = true;
+    const btn = document.getElementById("audioBtn");
+    if(btn) btn.textContent = "♪ Música: ON";
+  }
+  const p = a.play();
+  if(p && typeof p.catch === "function"){
+    p.catch(function(){
+      a.load();
+      a.play().catch(function(){});
+    });
+  }
 }
 
 function playAppleSuccessSound(){
@@ -303,7 +320,7 @@ function toggleAudio(){
   const btn = document.getElementById("audioBtn");
   if(btn) btn.textContent = audioEnabled ? "♪ Música: ON" : "♪ Música: OFF";
   if(audioEnabled){
-    if(prizeMusicAudio){
+    if(prizeMusicAudio && prizeMusicAudio.src){
       prizeMusicAudio.play().catch(function(){});
     }else{
       startAmbient();
@@ -527,6 +544,7 @@ function unlockScratchCards(){
   const fb = document.getElementById("keyFeedback");
   const clean = String(input ? input.value : "").trim().toUpperCase().replace(/\s+/g, " ");
   if(clean === "T3 4M0"){
+    ensurePrizeAudio();
     fb.style.color = "var(--gold)";
     fb.textContent = "¡Clave correcta! Rasca cada premio con el dedo ♡";
     playAppleSuccessSound();
@@ -712,6 +730,7 @@ function initScratchCards(){
       e.preventDefault();
       isDown = true;
       canvas.setPointerCapture(e.pointerId);
+      if(prizeNum === "3") ensurePrizeAudio();
       const pos = getPos(e);
       scratchAt(pos.x, pos.y);
     });
