@@ -32,6 +32,21 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
 .apple-toast{position:fixed;top:calc(20px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-24px);z-index:50;display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;background:#1d1824d9;color:#fff5f1;border:1px solid #ffffff24;box-shadow:0 12px 34px #00000070;font:600 14px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;opacity:0;pointer-events:none;transition:opacity .24s ease,transform .28s cubic-bezier(.22,1,.36,1);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
 .apple-toast.show{opacity:1;transform:translate(-50%,0)}
 .apple-check{width:20px;height:20px;border-radius:50%;background:var(--gold);color:#251723;display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0}
+
+/* Clave final y rasca-rasca */
+.unlock-box{margin-top:22px;padding:18px;border-radius:18px;background:#211927b8;border:1px solid #73536a}
+.scratch-grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:20px;text-align:left}
+.scratch-card{position:relative;height:132px;border-radius:18px;overflow:hidden;border:1px solid #8a6b80;background:linear-gradient(135deg,#2a1d33,#181220);box-shadow:0 12px 30px #0006}
+.scratch-card.vip{border-color:var(--gold);background:linear-gradient(135deg,#3b2238,#1b1328 55%,#332129);box-shadow:0 14px 38px rgba(231,198,139,0.22)}
+.scratch-prize{position:relative;z-index:1;height:100%;padding:16px 18px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.scratch-tag{font:bold 11px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
+.scratch-title{font-family:Georgia,serif;font-size:20px;line-height:1.25;color:#fff5f1}
+.scratch-sub{font:13px Arial,sans-serif;color:#d8c6d8}
+.scratch-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;touch-action:none;cursor:grab}
+.scratch-canvas:active{cursor:grabbing}
+.fx-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+@keyframes vipPulse{0%,100%{box-shadow:0 14px 38px rgba(231,198,139,0.22)}50%{box-shadow:0 16px 46px rgba(230,168,188,0.45)}}
+.scratch-card.vip.celebrate{animation:vipPulse 1.6s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -95,6 +110,49 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
     <h1>Has llegado a nosotros</h1>
     <p>Y si tuviera que volver a empezar esta aventura, volvería a elegirte.</p>
     <p id="finalMessage">Tu última sorpresa te está esperando, pídemela, y yo veo si te la doy o no</p>
+
+    <div id="keyUnlockBox" class="unlock-box">
+      <div class="eyebrow">Introducir Clave</div>
+      <input id="secretKeyInput" type="text" autocomplete="off" autocapitalize="characters" placeholder="Escribe la clave aquí">
+      <button type="button" onclick="unlockScratchCards()">Desbloquear premios</button>
+      <p id="keyFeedback" class="small" style="color:var(--pink);min-height:18px;margin:6px 0 0;"></p>
+    </div>
+
+    <div id="scratchSection" class="hidden">
+      <div class="line"></div>
+      <div class="eyebrow">Rasca con el dedo</div>
+      <p class="small" style="margin-top:6px;">Pasa el dedo por cada recuadro para descubrir tus 3 premios.</p>
+
+      <div class="scratch-grid">
+        <div class="scratch-card" id="card1">
+          <div class="scratch-prize">
+            <span class="scratch-tag">Premio 1</span>
+            <div class="scratch-title">Cena donde tú quieras</div>
+            <div class="scratch-sub">Eliges sitio, hora y plan sin discutir.</div>
+          </div>
+          <canvas class="scratch-canvas" data-prize="1"></canvas>
+        </div>
+
+        <div class="scratch-card" id="card2">
+          <div class="scratch-prize">
+            <span class="scratch-tag">Premio 2</span>
+            <div class="scratch-title">Llaollao con todos los toppings y tamaños que quiera</div>
+            <div class="scratch-sub">Sin límites de toppings ni tamaño.</div>
+          </div>
+          <canvas class="scratch-canvas" data-prize="2"></canvas>
+        </div>
+
+        <div class="scratch-card vip" id="card3">
+          <div class="scratch-prize">
+            <span class="scratch-tag">Premio 3 · ¡Sorpresón!</span>
+            <div class="scratch-title">Entradas concierto de Quevedo</div>
+            <div class="scratch-sub">¡A cantarlo todo a todo pulmón!</div>
+          </div>
+          <canvas class="scratch-canvas" data-prize="3"></canvas>
+          <canvas class="fx-canvas" id="quevedoFx"></canvas>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -106,7 +164,7 @@ const clues = [
   {title:"Una pequeña pausa",text:"Antes de seguir, encuentra el detalle preparado para ti entre mis cajones. Cuando lo tengas, busca el QR que viene después.",answer:"",next:4},
   {title:"Vamos a salir",text:"¿Te acuerdas de alguien? También es tuyo, y no puede quererte más.",answer:"",next:5},
   {title:"¿Aguantarías sus saltos?",text:"Orión es otro proyecto de vida, y aunque te moleste vas a tener que aguantarlo hasta llegar a la cabaña. No te acompañaré, mucha suerte.",answer:"",next:6},
-  {title:"Soy Chefs a veces, ¿No?",text:"Los domingos se han vuelto más importantes desde que te hago la cena y vemos películas (y algún que otro desastre). Siempre te pongo tus uvas en un sitio junto a las demás golosinas, donde?",answer:"",next:7},
+  {title:"Soy Chef a veces, ¿No?",text:"Los domingos se han vuelto más importantes desde que te hago la cena y vemos películas (y algún que otro desastre). Siempre te pongo tus uvas en un sitio junto a las demás golosinas, donde?",answer:"",next:7},
   {title:"Reflejos de nosotros",text:"Mírate un segundo al espejo",afterMirror:"ahí está la persona más bonita del mundo. Busca detrás de donde te miras.",answer:"",next:8},
   {title:"La 24",text:"Desde aquí se ve si viene Octavio, Pepe u otro chofer, la cosa es donde está el qr de esa zona",answer:"",next:9},
   {title:"Pareja gamer ma baby",text:"He invertido en mi por primera vez con algo grande, pero al final es algo de los dos. Mi mando transparente es muy bonito.",answer:"",next:10},
@@ -123,6 +181,8 @@ let audioCtx = null, ambientGain = null, ambientTimer = null, audioEnabled = tru
 const CUSTOM_AUDIO_FILE = "";
 let customBgAudio = null;
 let toastTimeout = null;
+let scratchInitialized = false;
+let quevedoAnimId = null;
 
 function ensureAudioCtx(){
   try{
@@ -432,6 +492,212 @@ function finish(){
   document.getElementById("welcome").classList.add("hidden");
   document.getElementById("game").classList.add("hidden");
   document.getElementById("finish").classList.remove("hidden");
+}
+
+/* --- CLAVE FINAL Y RASCA-RASCA DE 3 PREMIOS --- */
+function unlockScratchCards(){
+  const input = document.getElementById("secretKeyInput");
+  const fb = document.getElementById("keyFeedback");
+  const clean = String(input ? input.value : "").trim().toUpperCase().replace(/\s+/g, " ");
+  if(clean === "T3 4M0"){
+    fb.style.color = "var(--gold)";
+    fb.textContent = "¡Clave correcta! Rasca cada premio con el dedo ♡";
+    playAppleSuccessSound();
+    showAppleToast("Premios desbloqueados");
+    document.getElementById("keyUnlockBox").classList.add("hidden");
+    document.getElementById("scratchSection").classList.remove("hidden");
+    initScratchCards();
+  }else{
+    fb.style.color = "var(--pink)";
+    fb.textContent = "Esa no es la clave, inténtalo otra vez.";
+  }
+}
+
+function startQuevedoForegroundAnimation(){
+  const fx = document.getElementById("quevedoFx");
+  const card3 = document.getElementById("card3");
+  if(!fx || !card3) return;
+  if(quevedoAnimId) cancelAnimationFrame(quevedoAnimId);
+  card3.classList.add("celebrate");
+
+  const rect = card3.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  fx.width = Math.max(1, Math.floor(rect.width * dpr));
+  fx.height = Math.max(1, Math.floor(rect.height * dpr));
+  const ctx = fx.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const w = rect.width;
+  const h = rect.height;
+  const palette = ["#e7c68b", "#ff7aa2", "#a78bfa", "#fff5f1", "#6ee7b7"];
+
+  const particles = Array.from({length: 56}, (_, i) => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    vx: (Math.random() - 0.5) * 2.4,
+    vy: -0.7 - Math.random() * 2.2,
+    size: 3 + Math.random() * 5,
+    rot: Math.random() * Math.PI * 2,
+    vRot: (Math.random() - 0.5) * 0.16,
+    color: palette[i % palette.length],
+    shape: i % 3
+  }));
+
+  let t = 0;
+  function renderFx(){
+    t += 0.04;
+    ctx.clearRect(0, 0, w, h);
+
+    // Destello de luz en primer plano cruzando la tarjeta
+    const sweepX = ((Math.sin(t * 0.9) + 1) * 0.5) * (w + 140) - 70;
+    const grad = ctx.createLinearGradient(sweepX - 50, 0, sweepX + 50, h);
+    grad.addColorStop(0, "rgba(255,255,255,0)");
+    grad.addColorStop(0.5, "rgba(231,198,139,0.24)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    for(const p of particles){
+      p.x += p.vx + Math.sin(t + p.y * 0.05) * 0.6;
+      p.y += p.vy;
+      p.rot += p.vRot;
+
+      if(p.y < -14){
+        p.y = h + 12;
+        p.x = Math.random() * w;
+      }
+      if(p.x < -14) p.x = w + 12;
+      if(p.x > w + 14) p.x = -12;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+
+      if(p.shape === 0){
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+      }else if(p.shape === 1){
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }else{
+        // Estrella / destello
+        ctx.beginPath();
+        for(let k = 0; k < 4; k++){
+          const ang = (k * Math.PI) / 2;
+          ctx.lineTo(Math.cos(ang) * p.size * 0.9, Math.sin(ang) * p.size * 0.9);
+          ctx.lineTo(Math.cos(ang + Math.PI / 4) * p.size * 0.3, Math.sin(ang + Math.PI / 4) * p.size * 0.3);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    quevedoAnimId = requestAnimationFrame(renderFx);
+  }
+  renderFx();
+}
+
+function initScratchCards(){
+  if(scratchInitialized) return;
+  scratchInitialized = true;
+
+  const canvases = Array.from(document.querySelectorAll(".scratch-canvas"));
+  canvases.forEach(canvas => {
+    const prizeNum = canvas.getAttribute("data-prize");
+    const parent = canvas.parentElement;
+    const rect = parent.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const w = rect.width;
+    const h = rect.height;
+
+    const foil = ctx.createLinearGradient(0, 0, w, h);
+    foil.addColorStop(0, "#7c6178");
+    foil.addColorStop(0.5, "#b79683");
+    foil.addColorStop(1, "#594257");
+    ctx.fillStyle = foil;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "rgba(255,245,241,0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+
+    ctx.fillStyle = "#fff5f1";
+    ctx.font = "bold 15px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("RASCA AQUÍ · PREMIO " + prizeNum, w / 2, h / 2 - 4);
+    ctx.font = "12px Arial, sans-serif";
+    ctx.fillStyle = "rgba(255,245,241,0.82)";
+    ctx.fillText("Pasa el dedo para descubrirlo", w / 2, h / 2 + 18);
+
+    let isDown = false;
+    let revealed = false;
+
+    function getPos(ev){
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ev.clientX - r.left,
+        y: ev.clientY - r.top
+      };
+    }
+
+    function scratchAt(x, y){
+      if(revealed) return;
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath();
+      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+      checkRevealed();
+    }
+
+    function checkRevealed(){
+      if(revealed) return;
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let transparentPixels = 0;
+      const step = 16;
+      let sampled = 0;
+      for(let i = 3; i < img.length; i += 4 * step){
+        sampled++;
+        if(img[i] < 128) transparentPixels++;
+      }
+      if(sampled > 0 && (transparentPixels / sampled) >= 0.42){
+        revealed = true;
+        canvas.style.transition = "opacity .35s ease";
+        canvas.style.opacity = "0";
+        canvas.style.pointerEvents = "none";
+        setTimeout(() => { canvas.style.display = "none"; }, 360);
+        playAppleSuccessSound();
+        if(prizeNum === "3"){
+          startQuevedoForegroundAnimation();
+        }
+      }
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      isDown = true;
+      canvas.setPointerCapture(e.pointerId);
+      const pos = getPos(e);
+      scratchAt(pos.x, pos.y);
+    });
+    canvas.addEventListener("pointermove", e => {
+      if(!isDown) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      scratchAt(pos.x, pos.y);
+    });
+    const finishStroke = () => { isDown = false; };
+    canvas.addEventListener("pointerup", finishStroke);
+    canvas.addEventListener("pointercancel", finishStroke);
+  });
 }
 </script>
 </body>
