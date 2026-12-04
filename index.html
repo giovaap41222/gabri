@@ -144,9 +144,9 @@ input{padding:13px;border-radius:12px;border:1px solid #8a6b80;background:#21192
 
         <div class="scratch-card vip" id="card3">
           <div class="scratch-prize">
-            <span class="scratch-tag">Premio 3 · ¡Sorpresón!</span>
+            <span class="scratch-tag">Premio 3</span>
             <div class="scratch-title">Entradas concierto de Quevedo</div>
-            <div class="scratch-sub">¡A cantarlo todo a todo pulmón!</div>
+            <div class="scratch-sub">Te mereces esto y mucho más</div>
           </div>
           <canvas class="scratch-canvas" data-prize="3"></canvas>
           <canvas class="fx-canvas" id="quevedoFx"></canvas>
@@ -180,6 +180,7 @@ let current = 1, scanner = null, scanning = false, handlingScan = false, videoFi
 let audioCtx = null, ambientGain = null, ambientTimer = null, audioEnabled = true;
 const CUSTOM_AUDIO_FILE = "";
 let customBgAudio = null;
+let prizeMusicAudio = null;
 let toastTimeout = null;
 let scratchInitialized = false;
 let quevedoAnimId = null;
@@ -206,6 +207,7 @@ function pauseAmbientForVideo(){
 
 function startAmbient(){
   if(!audioEnabled) return;
+  if(prizeMusicAudio && !prizeMusicAudio.paused) return;
   try{
     if(CUSTOM_AUDIO_FILE){
       if(!customBgAudio){
@@ -235,6 +237,7 @@ function startAmbient(){
 
     const playChord = function(){
       if(!audioEnabled || !audioCtx || audioCtx.state !== "running") return;
+      if(prizeMusicAudio && !prizeMusicAudio.paused) return;
       const now = audioCtx.currentTime;
       const notes = chords[idx % chords.length];
       idx++;
@@ -255,6 +258,20 @@ function startAmbient(){
 
     playChord();
     ambientTimer = setInterval(playChord, 4200);
+  }catch(_){}
+}
+
+function playPrizeMusic(){
+  pauseAmbientForVideo();
+  try{
+    if(!prizeMusicAudio){
+      prizeMusicAudio = new Audio("musica.mp3");
+      prizeMusicAudio.loop = true;
+      prizeMusicAudio.volume = 0.85;
+    }
+    if(audioEnabled){
+      prizeMusicAudio.play().catch(function(){});
+    }
   }catch(_){}
 }
 
@@ -285,8 +302,18 @@ function toggleAudio(){
   audioEnabled = !audioEnabled;
   const btn = document.getElementById("audioBtn");
   if(btn) btn.textContent = audioEnabled ? "♪ Música: ON" : "♪ Música: OFF";
-  if(audioEnabled) startAmbient();
-  else pauseAmbientForVideo();
+  if(audioEnabled){
+    if(prizeMusicAudio){
+      prizeMusicAudio.play().catch(function(){});
+    }else{
+      startAmbient();
+    }
+  }else{
+    pauseAmbientForVideo();
+    if(prizeMusicAudio && !prizeMusicAudio.paused){
+      prizeMusicAudio.pause();
+    }
+  }
 }
 
 function showAppleToast(msg){
@@ -548,7 +575,6 @@ function startQuevedoForegroundAnimation(){
     t += 0.04;
     ctx.clearRect(0, 0, w, h);
 
-    // Destello de luz en primer plano cruzando la tarjeta
     const sweepX = ((Math.sin(t * 0.9) + 1) * 0.5) * (w + 140) - 70;
     const grad = ctx.createLinearGradient(sweepX - 50, 0, sweepX + 50, h);
     grad.addColorStop(0, "rgba(255,255,255,0)");
@@ -581,7 +607,6 @@ function startQuevedoForegroundAnimation(){
         ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
         ctx.fill();
       }else{
-        // Estrella / destello
         ctx.beginPath();
         for(let k = 0; k < 4; k++){
           const ang = (k * Math.PI) / 2;
@@ -674,9 +699,11 @@ function initScratchCards(){
         canvas.style.opacity = "0";
         canvas.style.pointerEvents = "none";
         setTimeout(() => { canvas.style.display = "none"; }, 360);
-        playAppleSuccessSound();
         if(prizeNum === "3"){
+          playPrizeMusic();
           startQuevedoForegroundAnimation();
+        }else{
+          playAppleSuccessSound();
         }
       }
     }
